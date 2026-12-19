@@ -380,7 +380,7 @@
   const REFRESH_MS = 20000;
   const root  = document.getElementById("root");
   const stage = document.getElementById("stage");
-  let timer = null;
+  let timer = null; let lastKey = null;
 
   // ---------- helpers ----------
   const esc = s => String(s == null ? "" : s)
@@ -461,6 +461,9 @@
     const album  = meta.release_name || "";
     const when   = isLive ? "" : ago(listen.listened_at);
     const cover  = coverUrl(meta);
+    const key = [isLive, title, artist, album, cover].join("|");
+    if (key === lastKey && root.querySelector(".card-link")) return;
+    lastKey = key;
 
     stage.classList.toggle("lit", isLive);
 
