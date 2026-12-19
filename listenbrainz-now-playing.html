@@ -134,7 +134,7 @@
   /* artwork */
   .art-wrap{ position:relative; flex:0 0 auto; }
   .art{
-    width:64px; height:64px; border-radius:13px;
+    width:82px; height:82px; border-radius:13px;
     object-fit:cover; display:block;
     background:linear-gradient(135deg,#2a2333,#1a1622);
     box-shadow:0 14px 30px -14px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.05) inset;
@@ -330,9 +330,33 @@
 
   /* more opaque card and more legible album text */
   :root{
-    --card:#958ba0;
-    --ink-soft:#e4ddd3;
-    --ink-faint:#cfc8bf;
+    --ink:#222222;
+    --ink-soft:#444444;
+    --ink-faint:#666666;
+    --accent:#b45309;
+  }
+
+  /* remove the card/panel background entirely */
+  .card,
+  .panel{
+    background:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+    box-shadow:none;
+  }
+
+  /* loading skeleton visible on light backgrounds */
+  .sk{
+    background:linear-gradient(100deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.12) 50%,rgba(0,0,0,.05) 70%);
+    background-size:200% 100%;
+  }
+
+  /* keep the light text on the dark page when opened directly (so the embed code box stays readable) */
+  body.standalone{
+    --ink:#f4eee6;
+    --ink-soft:#b9aea0;
+    --ink-faint:#776e84;
+    --accent:#ffae5c;
   }
   .album{ color:var(--ink-soft); }
 </style>
