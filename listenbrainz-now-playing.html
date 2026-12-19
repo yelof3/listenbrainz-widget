@@ -300,7 +300,7 @@
   "use strict";
 
   // ---- config resolution: ?user= param wins, else hardcoded default ----
-  const DEFAULT_USERNAME = "xxxxxx";   // <- optionally hardcode your username here
+  const DEFAULT_USERNAME = "folzams";   // <- optionally hardcode your username here
   const params = new URLSearchParams(location.search);
   let username = (params.get("user") || DEFAULT_USERNAME || "").trim();
 
