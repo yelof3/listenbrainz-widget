@@ -125,11 +125,6 @@
       outline:none;
       transition:transform .18s ease, box-shadow .18s ease;
   }
-  .card-link:hover{ transform:translateY(-2px); }
-  .card-link:hover .card{
-      box-shadow:none;
-  }
-  .card-link:focus-visible{ box-shadow:0 0 0 2px var(--accent); }
 
   /* artwork */
   .art-wrap{ position:relative; flex:0 0 auto; }
@@ -483,10 +478,8 @@
               onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'art art-fallback',textContent:'\\u266A'}))">`
       : `<div class="art art-fallback">&#9834;</div>`;
 
-    const profile = `https://achordion.xyz/user/${encodeURIComponent(username)}/`;
-
     root.innerHTML = `
-      <a class="card-link fade" href="${esc(profile)}" target="_blank" rel="noopener noreferrer">
+      <div class="card-link fade">
         <div class="card">
           <div class="art-wrap">${art}</div>
           <div class="meta">
@@ -496,7 +489,7 @@
             ${album ? `<div class="album">${esc(album)}</div>` : ""}
           </div>
         </div>
-      </a>`;
+      </div>`;
 
     if (!cover){
       fetchFallbackCover(artist, title, album).then(function(url){
