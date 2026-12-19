@@ -310,6 +310,11 @@
   }
   #copy-btn:hover{ filter:brightness(1.06); }
   #copy-btn:active{ transform:scale(.97); }
+  /* Prevent background effects from extending beyond the card */
+  .stage::before,
+  .stage::after{
+      display:none;
+  }
 </style>
 </head>
 <body>
