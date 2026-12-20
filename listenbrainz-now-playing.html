@@ -435,24 +435,8 @@
       (rec.releases || []).forEach(r => { if (r.id) ids.push(r.id); }));
     return ids;
   }
-  async function lbLookupCover(artist, track, album){
-    try {
-      const enc = encodeURIComponent;
-      let url = `${API}/metadata/lookup/?artist_name=${enc(cleanName(artist))}&recording_name=${enc(cleanName(track))}`;
-      if (album) url += `&release_name=${enc(cleanName(album))}`;
-      const data = await fetchJSON(url);
-      const rel = data && data.release_mbid;
-      if (!rel) return null;
-      const art = `https://coverartarchive.org/release/${rel}/front-250`;
-      return (await probeImage(art)) ? art : null;
-    } catch(e){
-      return null;
-    }
-  }
-  async function fetchFallbackCover(artist, track, album){
+  async function mbFallbackCover(artist, track, album){
     if (!track || !artist) return null;
-    const lbArt = await lbLookupCover(artist, track, album);
-    if (lbArt) return lbArt;
     const a  = cleanName(artist);
     const t  = cleanName(track);
     const al = album ? cleanName(album) : "";
@@ -480,7 +464,65 @@
     }
     return null;
   }
+  const norm = s => cleanName(s)
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 
+  function itunesJsonp(url){
+    return new Promise(function(resolve){
+      const cb = "itunesCB" + Date.now() + Math.floor(Math.random() * 1000);
+      const s = document.createElement("script");
+      const done = function(data){
+        delete window[cb];
+        s.remove();
+        resolve(data);
+      };
+      window[cb] = done;
+      s.onerror = function(){ done(null); };
+      setTimeout(function(){ if (window[cb]) done(null); }, 8000);
+      s.src = url + "&callback=" + cb;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function itunesCover(artist, track, album){
+    const a  = norm(artist);
+    const t  = norm(track);
+    const al = album ? norm(album) : "";
+    const term = encodeURIComponent(cleanName(artist) + " " + cleanName(track));
+    const data = await itunesJsonp(
+      `https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=10`
+    );
+    const results = (data && data.results) || [];
+
+    let best = null, bestScore = 0;
+    for (const r of results){
+      if (!r.artworkUrl100) continue;
+      const ra = norm(r.artistName || "");
+      const rt = norm(r.trackName || "");
+      const rc = norm(r.collectionName || "");
+      let score = 0;
+      if (ra && (ra === a || ra.includes(a) || a.includes(ra))) score += 2; else continue;
+      if (rt && rt === t) score += 3;
+      else if (rt && (rt.includes(t) || t.includes(rt))) score += 1;
+      else continue;
+      if (al && rc && (rc === al || rc.includes(al) || al.includes(rc))) score += 2;
+      if (score > bestScore){ best = r; bestScore = score; }
+    }
+    if (!best) return null;
+
+    const big = best.artworkUrl100.replace(/\/\d+x\d+bb\./, "/300x300bb.");
+    return (await probeImage(big)) ? big : best.artworkUrl100;
+  }
+
+  async function fetchFallbackCover(artist, track, album){
+    if (!track || !artist) return null;
+    const mb = await mbFallbackCover(artist, track, album);
+    if (mb) return mb;
+    return itunesCover(artist, track, album);
+  }
   let fallbackTries = 0, fallbackBusy = false;
 
   async function tryFallbackCover(artist, title, album){
