@@ -408,29 +408,65 @@
 
   async function fetchFallbackCover(artist, track, album){
     if (!track || !artist) return null;
-    const q = s => String(s).replace(/(["\\])/g, "\\$1");
-    const queries = [];
-    if (album) queries.push(`recording:"${q(track)}" AND artist:"${q(artist)}" AND release:"${q(album)}"`);
-    queries.push(`recording:"${q(track)}" AND artist:"${q(artist)}"`);
-    const tried = new Set();
-    for (const query of queries){
-      try {
-        const data = await fetchJSON(
-          `https://musicbrainz.org/ws/2/recording/?query=${encodeURIComponent(query)}&fmt=json&limit=10`
-        );
-        for (const rec of (data.recordings || [])){
-          for (const rel of (rec.releases || [])){
-            if (!rel.id || tried.has(rel.id)) continue;
-            tried.add(rel.id);
-            const url = `https://coverartarchive.org/release/${rel.id}/front-250`;
-            if (await probeImage(url)) return url;
-            if (tried.size >= 8) return null;
-          }
-        }
-      } catch(e){}
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    function cleanName(s){
+      return String(s)
+        .replace(/\s*[\(\[][^\)\]]*(remaster|master|deluxe|edition|version|mono|stereo|live|bonus|explicit|single|radio)[^\)\]]*[\)\]]/ig, "")
+        .replace(/\s+-\s+(remaster|remastered|mono|stereo|single version|radio edit).*$/i, "")
+        .replace(/[\\"]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     }
-    return null;
-  }
+
+    async function mbSearch(path){
+      for (let i = 0; i < 3; i++){
+        try {
+          return await fetchJSON(`https://musicbrainz.org/ws/2/${path}&fmt=json`);
+        } catch(e){
+          await sleep(1500 * (i + 1));
+        }
+      }
+      return null;
+    }
+
+    function releaseIds(data){
+      const ids = [];
+      (data.releases || []).forEach(r => { if (r.id) ids.push(r.id); });
+      (data.recordings || []).forEach(rec =>
+        (rec.releases || []).forEach(r => { if (r.id) ids.push(r.id); }));
+      return ids;
+    }
+
+    async function fetchFallbackCover(artist, track, album){
+      if (!track || !artist) return null;
+      const a  = cleanName(artist);
+      const t  = cleanName(track);
+      const al = album ? cleanName(album) : "";
+      const enc = encodeURIComponent;
+
+      const searches = [];
+      if (al){
+        searches.push(`release/?query=${enc(`release:"${al}" AND artist:"${a}"`)}&limit=10`);
+        searches.push(`recording/?query=${enc(`recording:"${t}" AND artist:"${a}" AND release:"${al}"`)}&limit=10`);
+      }
+      searches.push(`recording/?query=${enc(`recording:"${t}" AND artist:"${a}"`)}&limit=10`);
+
+      const tried = new Set();
+      for (let i = 0; i < searches.length; i++){
+        if (i > 0) await sleep(1200);
+        const data = await mbSearch(searches[i]);
+        if (!data) continue;
+        for (const id of releaseIds(data)){
+          if (tried.has(id)) continue;
+          tried.add(id);
+          const url = `https://coverartarchive.org/release/${id}/front-250`;
+          if (await probeImage(url)) return url;
+          if (tried.size >= 8) return null;
+        }
+      }
+      return null;
+    }
   let fallbackTries = 0, fallbackBusy = false;
 
   async function tryFallbackCover(artist, title, album){
