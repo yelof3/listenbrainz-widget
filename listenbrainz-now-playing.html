@@ -418,11 +418,11 @@
   }
 
   async function mbSearch(path){
-    for (let i = 0; i < 3; i++){
+    for (let i = 0; i < 2; i++){
       try {
         return await fetchJSON(`https://musicbrainz.org/ws/2/${path}&fmt=json`);
       } catch(e){
-        await sleep(1500 * (i + 1));
+        await sleep(3000);
       }
     }
     return null;
@@ -519,9 +519,9 @@
 
   async function fetchFallbackCover(artist, track, album){
     if (!track || !artist) return null;
-    const mb = await mbFallbackCover(artist, track, album);
-    if (mb) return mb;
-    return itunesCover(artist, track, album);
+    const it = await itunesCover(artist, track, album);
+    if (it) return it;
+    return mbFallbackCover(artist, track, album);
   }
   let fallbackTries = 0, fallbackBusy = false;
 
