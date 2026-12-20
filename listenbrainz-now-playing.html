@@ -435,9 +435,24 @@
       (rec.releases || []).forEach(r => { if (r.id) ids.push(r.id); }));
     return ids;
   }
-
+  async function lbLookupCover(artist, track, album){
+    try {
+      const enc = encodeURIComponent;
+      let url = `${API}/metadata/lookup/?artist_name=${enc(cleanName(artist))}&recording_name=${enc(cleanName(track))}`;
+      if (album) url += `&release_name=${enc(cleanName(album))}`;
+      const data = await fetchJSON(url);
+      const rel = data && data.release_mbid;
+      if (!rel) return null;
+      const art = `https://coverartarchive.org/release/${rel}/front-250`;
+      return (await probeImage(art)) ? art : null;
+    } catch(e){
+      return null;
+    }
+  }
   async function fetchFallbackCover(artist, track, album){
     if (!track || !artist) return null;
+    const lbArt = await lbLookupCover(artist, track, album);
+    if (lbArt) return lbArt;
     const a  = cleanName(artist);
     const t  = cleanName(track);
     const al = album ? cleanName(album) : "";
