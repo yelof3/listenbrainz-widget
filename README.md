@@ -1,6 +1,10 @@
+# Origin
+
+This project is a substantially modified fork of [Paul Cutler's Listenbrainz Widget](https://github.com/prcutler/listenbrainz-widget "Link to Paul Cutler's Listenbrainz widget repository"). This repository documents and maintains my version of the project.
+
 # ListenBrainz Widgets
 
-[Check out the landing page](https://prcutler.github.io/listenbrainz-widget/index.html) for the widgets here to see them in action.
+[Check out the landing page](https://yelof3.github.io/listenbrainz-widget/index.html) for the widgets here to see them in action.
 
 ## About
 
@@ -9,7 +13,7 @@ a live **Now Playing** card you can embed on your site, and a shareable **Weekly
 image for social media. Both are single HTML files with no build step — set your username,
 deploy to GitHub Pages, and you're done. A landing page (`index.html`) links to both.
 
-Also check out my [ListenBrainz Autoposter](https://github.com/prcutler/listenbrainz-autoposter) that automatically posts to Mastodon and / or BlueSky your weekly top listens.
+Also check out Paul's [ListenBrainz Autoposter](https://github.com/prcutler/listenbrainz-autoposter) that automatically posts to Mastodon and / or BlueSky your weekly top listens.
 
 ---
 
@@ -45,21 +49,6 @@ want to reuse one hosted file for multiple profiles:
 ```
 
 If both are set, the `?user=` URL parameter wins.
-
-### Matching the background color to your site
-
-The widget background is controlled by two CSS variables near the top of the `<style>` block:
-
-```css
-/* Background colors — set these to match your site's background.
-   --bg-0 should match your page's main background color.
-   --bg-1 is used for the subtle gradient and should be slightly lighter. */
---bg-0: #1e2129;
---bg-1: #252b38;
-```
-
-Change `--bg-0` to your site's background color and `--bg-1` to a slightly lighter shade of the
-same color. If your site has a light background, use light values (e.g. `--bg-0: #f5f5f5`).
 
 ### Deploying to GitHub Pages
 
