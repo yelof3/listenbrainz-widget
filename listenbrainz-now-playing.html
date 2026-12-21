@@ -720,7 +720,7 @@
   if (window.self === window.top) {
     document.body.classList.add("standalone");
     const src = location.href.split("?")[0];
-    const code = `<iframe\n  src="${src}"\n  width="380"\n  height="110"\n  style="border:none; border-radius:20px; overflow:hidden;"\n  title="Now Playing on ListenBrainz"\n  loading="lazy">\n</iframe>`;
+    const code = `<iframe\n  src="${src}"\n  width="460"\n  height="110"\n  style="border:none; border-radius:20px; overflow:hidden;"\n  title="Now Playing on ListenBrainz"\n  loading="lazy">\n</iframe>`;
     document.getElementById("embed-code").textContent = code;
     document.getElementById("copy-btn").addEventListener("click", function(){
       navigator.clipboard.writeText(code).then(function(){

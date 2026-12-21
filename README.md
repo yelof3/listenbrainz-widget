@@ -64,7 +64,7 @@ If both are set, the `?user=` URL parameter wins.
 <iframe
   src="https://yourusername.github.io/your-repo-name/listenbrainz-now-playing.html"
   width="460"
-  height="180"
+  height="110"
   style="border:none; border-radius:20px; overflow:hidden;"
   title="Now Playing on ListenBrainz"
   loading="lazy">
@@ -72,8 +72,9 @@ If both are set, the `?user=` URL parameter wins.
 ```
 
 Sizing notes:
-- The card is capped at **440px wide** — `460px` gives a little breathing room
-- `180px` height fits the card with no scrollbar
+- The card is capped at 440px wide — 460px gives a little breathing room
+- With the card background and footer content removed, this is shorter version of the original widget.
+- Album artwork is set at 82x82px
 - `border-radius` on the iframe clips the widget corners to match the card's rounded edges
 
 ### Cover art
