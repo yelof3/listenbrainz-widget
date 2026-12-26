@@ -79,28 +79,24 @@ Sizing notes:
 
 ### Cover art
 
-The widget resolves album art from two sources, in order:
+The widget resolves album art from three sources, in order:
 
-1. **Cover Art Archive** — ListenBrainz asynchronously maps each listen to a MusicBrainz release
-   and stores the result in a `mbid_mapping` field. When that mapping is present the widget fetches
-   the artwork directly from the [Cover Art Archive](https://coverartarchive.org/). This is the
-   primary source and works for any music service.
+1. **Cover Art Archive** — ListenBrainz asynchronously maps each listen to a MusicBrainz release and stores the result in a `mbid_mapping` field. When that mapping is present the widget fetches the artwork directly from the [Cover Art Archive](https://coverartarchive.org/). This is the primary source and works for any music service.
 
-2. **MusicBrainz search fallback** — When `mbid_mapping` is absent (the track is actively playing
-   and hasn't been processed yet, or ListenBrainz couldn't match it), the widget searches the
-   [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API) by artist, track name, and album,
-   then uses the first matching release MBID to fetch art from Cover Art Archive. The card renders
-   immediately with a music note placeholder; the art swaps in once the search completes.
+2. **iTunes Search API** — When `mbid_mapping` is absent (the track is actively playing and hasn't been processed yet, or ListenBrainz couldn't match it), the widget searches the [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/Searching.html) by artist, track name, and album. No API key is required. Names are cleaned of common suffixes such as "(Remastered)" before searching. If the first search finds nothing, it tries again with the title alone and then with the artist and album. A result is only used if the artist matches, along with either the track title or, in the final search, the album. The card renders immediately with a music note placeholder; the art swaps in once the search completes.
 
-If neither source returns art, the widget shows a music note placeholder.
+3. **MusicBrainz search** — If iTunes finds no match, the widget searches the [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API) and uses the first matching release that has art in the Cover Art Archive. MusicBrainz's public search is rate-limited and can return `503` errors, so requests are retried after a short pause.
+
+If a lookup fails, the widget retries on the next refresh, up to 10 attempts per track. If no source returns art, the widget keeps the music note placeholder.
 
 ### How it works
 
-- Polls the [ListenBrainz API](https://listenbrainz.org/api/) every 20 seconds
-- Shows **Now Playing** with an animated equalizer if a track is active
-- Falls back to **Last Played** with a timestamp if nothing is currently playing
-- Clicking the card opens your ListenBrainz profile in a new tab
-- Polling pauses automatically when the tab or iframe is not visible
+* Polls the [ListenBrainz API](https://listenbrainz.org/api/) every 20 seconds
+* Shows **Now Playing** with an animated equalizer if a track is active
+* Falls back to **Last Played** with a timestamp if nothing is currently playing
+* Only redraws the card when the track changes, so refreshes don't cause a visible flicker
+* The card is not a link; nothing in the widget is clickable
+* Polling pauses automatically when the tab or iframe is not visible
 
 ---
 

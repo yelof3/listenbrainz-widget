@@ -487,34 +487,59 @@
     });
   }
 
-  async function itunesCover(artist, track, album){
-    const a  = norm(artist);
-    const t  = norm(track);
-    const al = album ? norm(album) : "";
-    const term = encodeURIComponent(cleanName(artist) + " " + cleanName(track));
-    const data = await itunesJsonp(
-      `https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=10`
-    );
-    const results = (data && data.results) || [];
+  async function itunesSearch(params){
+    const qs = Object.keys(params)
+      .map(k => k + "=" + encodeURIComponent(params[k])).join("&");
+    const data = await itunesJsonp("https://itunes.apple.com/search?" + qs);
+    return (data && data.results) || [];
+  }
 
+  function pickItunes(results, a, t, al){
     let best = null, bestScore = 0;
     for (const r of results){
       if (!r.artworkUrl100) continue;
       const ra = norm(r.artistName || "");
       const rt = norm(r.trackName || "");
       const rc = norm(r.collectionName || "");
+      const albumOk = al && rc && (rc === al || rc.includes(al) || al.includes(rc));
       let score = 0;
       if (ra && (ra === a || ra.includes(a) || a.includes(ra))) score += 2; else continue;
-      if (rt && rt === t) score += 3;
-      else if (rt && (rt.includes(t) || t.includes(rt))) score += 1;
-      else continue;
-      if (al && rc && (rc === al || rc.includes(al) || al.includes(rc))) score += 2;
+      if (rt){
+        if (rt === t) score += 3;
+        else if (rt.includes(t) || t.includes(rt)) score += 1;
+        else continue;
+      } else if (!albumOk){
+        continue;
+      }
+      if (albumOk) score += 2;
       if (score > bestScore){ best = r; bestScore = score; }
     }
-    if (!best) return null;
+    return best;
+  }
 
-    const big = best.artworkUrl100.replace(/\/\d+x\d+bb\./, "/300x300bb.");
-    return (await probeImage(big)) ? big : best.artworkUrl100;
+  async function itunesCover(artist, track, album){
+    const a  = norm(artist);
+    const t  = norm(track);
+    const al = album ? norm(album) : "";
+    const ca = cleanName(artist), ct = cleanName(track);
+
+    const attempts = [
+      { term: ca + " " + ct, media: "music", entity: "song", limit: 10 },
+      { term: ct, media: "music", entity: "song", attribute: "songTerm", limit: 25 }
+    ];
+    if (album){
+      attempts.push({ term: ca + " " + cleanName(album), media: "music", entity: "album", limit: 10 });
+    }
+
+    for (let i = 0; i < attempts.length; i++){
+      if (i > 0) await sleep(700);
+      const best = pickItunes(await itunesSearch(attempts[i]), a, t, al);
+      if (best){
+        const big = best.artworkUrl100.replace(/\/\d+x\d+bb\./, "/300x300bb.");
+        return (await probeImage(big)) ? big : best.artworkUrl100;
+      }
+    }
+    return null;
   }
 
   async function fetchFallbackCover(artist, track, album){
@@ -591,7 +616,7 @@
     const album  = meta.release_name || "";
     const when   = isLive ? "" : ago(listen.listened_at);
     const cover  = coverUrl(meta);
-    const key = [isLive, title, artist, album, cover].join("|");
+    const key = [isLive, title, artist, album, cover, when].join("|");
     if (key === lastKey && root.querySelector(".card-link")){
       if (!cover) tryFallbackCover(artist, title, album);
       return;
